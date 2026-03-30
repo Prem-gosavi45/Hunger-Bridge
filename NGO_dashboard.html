@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hunger Bridge - NGO Web Dashboard</title>
+    <!-- Premium Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- ADDED: Leaflet.js for Real-Time Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            /* Brand Color Palette */
+            --bg-cream: #FDF9F1;
+            --bg-white: #FFFFFF;
+            --deep-green: #1B4332;
+            --deep-green-hover: #143325;
+            --green-light: #E8F0EA;
+            --mustard: #EAA844;
+            --mustard-hover: #D99632;
+            --mustard-light: #FDF4E6;
+            --text-main: #1A202C;
+            --text-muted: #718096;
+            --text-light: #A0AEC0;
+            --border-light: #EDF2F7;
+
+            /* Status Colors */
+            --status-urgent-bg: #FFF5F5;
+            --status-urgent-text: #E53E3E;
+            --status-fresh-bg: #F0FFF4;
+            --status-fresh-text: #38A169;
+            --status-nearby-bg: #EBF8FF;
+            --status-nearby-text: #3182CE;
+
+            /* Shadows & Radii */
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.03);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.05);
+            --shadow-green: 0 12px 24px rgba(27, 67, 50, 0.15);
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --radius-pill: 100px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- LAYOUT: SIDEBAR --- */
+        .sidebar {
+            width: 280px;
+            background-color: var(--bg-white);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        .logo-container {
+            padding: 32px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--deep-green);
+        }
+
+        .logo-icon {
+            background-color: var(--mustard);
+            color: var(--bg-white);
+            padding: 8px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-menu {
+            flex: 1;
+            padding: 0 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-cream);
+            color: var(--deep-green);
+        }
+
+        .nav-item.active {
+            background-color: var(--green-light);
+            color: var(--deep-green);
+        }
+
+        .sidebar-footer {
+            padding: 24px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--mustard);
+            color: var(--bg-white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .user-info h4 {
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .user-info p {
+            font-size: 12px;
+            color: var(--deep-green);
+            font-weight: 600;
+        }
+
+        /* --- LAYOUT: MAIN CONTENT --- */
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Topbar */
+        .topbar {
+            padding: 24px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-cream);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(10px);
+        }
+
+        .greeting h1 {
+            font-size: 28px;
+            color: var(--deep-green);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .greeting p {
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .search-bar {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-light);
+            padding: 10px 16px;
+            border-radius: var(--radius-pill);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 300px;
+        }
+
+        .search-bar input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--deep-green);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background-color: var(--green-light);
+        }
+
+        .notification-dot {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            width: 8px;
+            height: 8px;
+            background-color: #E53E3E;
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .notification-dot.pulse {
+            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+
+            75%,
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        /* Dashboard Container & View Management */
+        .dashboard-container {
+            padding: 0 40px 40px;
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        .view-section {
+            display: none;
+            flex-direction: column;
+            gap: 32px;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .view-section.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- 1. SUMMARY CARDS --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-white);
+            padding: 24px;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border: 1px solid rgba(27, 67, 50, 0.03);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card.highlight {
+            animation: popHighlight 0.5s ease;
+        }
+
+        @keyframes popHighlight {
+            0% {
+                transform: scale(1);
+                background-color: var(--bg-white);
+            }
+
+            50% {
+                transform: scale(1.05);
+                background-color: var(--mustard-light);
+            }
+
+            100% {
+                transform: scale(1);
+                background-color: var(--bg-white);
+            }
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background-color: var(--green-light);
+            color: var(--deep-green);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--deep-green);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        /* --- 2. MAIN GRID SPLIT --- */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: var(--deep-green);
+        }
+
+        /* --- LEFT COL: AVAILABLE DONATIONS --- */
+        .donation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .donation-card {
+            background-color: var(--bg-white);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(27, 67, 50, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            animation: slideInUp 0.4s ease forwards;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .donation-card.new-item {
+            border-color: var(--mustard);
+            box-shadow: 0 0 0 4px var(--mustard-light);
+        }
+
+        .donation-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .donation-card.accepting {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .donation-info-wrap {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .food-icon-wrap {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-lg);
+            background-color: var(--mustard-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--mustard);
+        }
+
+        .food-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .food-qty {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .donation-meta {
+            display: flex;
+            gap: 24px;
+            margin-top: 12px;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .meta-row .icon {
+            color: var(--mustard);
+            width: 16px;
+            height: 16px;
+        }
+
+        .pill {
+            padding: 4px 12px;
+            border-radius: var(--radius-pill);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .pill-urgent {
+            background-color: var(--status-urgent-bg);
+            color: var(--status-urgent-text);
+        }
+
+        .pill-fresh {
+            background-color: var(--status-fresh-bg);
+            color: var(--status-fresh-text);
+        }
+
+        .pill-nearby {
+            background-color: var(--status-nearby-bg);
+            color: var(--status-nearby-text);
+        }
+
+        .btn-accept {
+            background-color: var(--mustard);
+            color: var(--bg-white);
+            border: none;
+            padding: 14px 28px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn-accept:hover {
+            background-color: var(--mustard-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(234, 168, 68, 0.3);
+        }
+
+        /* --- RIGHT COL: ACTIVE PICKUP & ACCEPTED --- */
+        .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        /* Active Pickup Card */
+        .active-pickup-card {
+            background-color: var(--deep-green);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            color: var(--bg-white);
+            box-shadow: var(--shadow-green);
+            position: relative;
+            overflow: hidden;
+            display: none;
+            /* Hidden initially, shown via JS when active pickup exists */
+        }
+
+        .active-pickup-card.show {
+            display: block;
+        }
+
+        .active-pickup-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -20px;
+            width: 200px;
+            height: 200px;
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 10%, transparent 10%);
+            background-size: 20px 20px;
+            border-radius: 50%;
+            transform: rotate(15deg);
+        }
+
+        .pickup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .pickup-status {
+            background-color: var(--mustard);
+            color: var(--bg-white);
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pickup-details h3 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .pickup-qty {
+            color: var(--mustard-light);
+            font-weight: 500;
+            font-size: 16px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .pickup-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+        }
+
+        .pickup-meta-grid .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--bg-white);
+        }
+
+        /* MAP INSIDE ACTIVE PICKUP CARD */
+        .ngo-live-map-container {
+            height: 220px;
+            width: 100%;
+            border-radius: var(--radius-lg);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: var(--bg-cream);
+            /* fallback */
+        }
+
+        .map-pin {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .donor-pin {
+            background: var(--text-main);
+            color: var(--bg-white);
+            border: 3px solid var(--bg-white);
+        }
+
+        .ngo-pin {
+            background: var(--mustard);
+            color: var(--bg-white);
+            border: 3px solid var(--bg-white);
+        }
+
+        .pin-pulse {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--text-main);
+            opacity: 0.4;
+            animation: ping 2s infinite;
+            z-index: -1;
+        }
+
+        .leaflet-control-attribution {
+            display: none !important;
+        }
+
+        .btn-track {
+            background-color: var(--bg-white);
+            color: var(--deep-green);
+            border: none;
+            width: 100%;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .btn-track:hover {
+            background-color: var(--green-light);
+            transform: translateY(-2px);
+        }
+
+        /* Accepted Donations List */
+        .accepted-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-white);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(27, 67, 50, 0.03);
+            transition: transform 0.2s;
+        }
+
+        .accepted-card:hover {
+            transform: translateX(4px);
+        }
+
+        .accepted-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .accepted-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background-color: var(--green-light);
+            color: var(--deep-green);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .accepted-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .accepted-qty {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .accepted-status {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: var(--radius-pill);
+        }
+
+        .status-picked {
+            background-color: var(--status-fresh-bg);
+            color: var(--status-fresh-text);
+        }
+
+        .status-way {
+            background-color: var(--mustard-light);
+            color: var(--mustard);
+        }
+
+        .status-delivered {
+            background-color: var(--border-light);
+            color: var(--text-muted);
+        }
+
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            background: var(--bg-white);
+            border-radius: var(--radius-xl);
+            color: var(--text-muted);
+            border: 2px dashed var(--border-light);
+            font-weight: 500;
+            font-size: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* --- NEW VIEWS SPECIFIC CSS --- */
+
+        /* Table Styles (History/Pickups) */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-white);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(27, 67, 50, 0.05);
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 20px 24px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .data-table th {
+            background-color: var(--bg-cream);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            font-size: 15px;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Volunteers Grid */
+        .volunteers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .volunteer-card {
+            background: var(--bg-white);
+            padding: 24px;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(27, 67, 50, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .vol-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--mustard-light);
+            color: var(--mustard);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .vol-info h4 {
+            font-size: 18px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .vol-info p {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .vol-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38A169;
+        }
+
+        .btn-call {
+            background: var(--green-light);
+            color: var(--deep-green);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-call:hover {
+            background: var(--deep-green);
+            color: var(--bg-white);
+            transform: scale(1.1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Settings Form */
+        .settings-card {
+            background: var(--bg-white);
+            padding: 40px;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            max-width: 800px;
+            border: 1px solid rgba(27, 67, 50, 0.05);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 15px;
+            background: var(--bg-cream);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--deep-green);
+        }
+
+        /* --- TOAST NOTIFICATIONS --- */
+        .toast-container {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background-color: var(--deep-green);
+            color: var(--bg-white);
+            padding: 16px 24px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-green);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            animation: toastSlideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            max-width: 400px;
+        }
+
+        .toast.hiding {
+            animation: toastSlideOut 0.4s ease forwards;
+        }
+
+        .toast-icon {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--mustard);
+            padding: 10px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toast-content h4 {
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .toast-content p {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0;
+        }
+
+        @keyframes toastSlideIn {
+            from {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes toastSlideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateX(120%);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .donation-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+
+            .btn-accept {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .dashboard-container {
+                padding: 0 20px 20px;
+            }
+
+            .topbar {
+                padding: 20px;
+            }
+
+            .toast-container {
+                bottom: 20px;
+                right: 20px;
+                left: 20px;
+            }
+
+            .toast {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo-container">
+            <div class="logo-icon"><i data-lucide="heart-handshake" style="width: 24px; height: 24px;"></i></div>
+            <span>Hunger Bridge</span>
+        </div>
+
+        <nav class="nav-menu">
+            <a class="nav-item active" data-target="view-dashboard">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a class="nav-item" data-target="view-dashboard">
+                <i data-lucide="package"></i> Available Food
+            </a>
+            <a class="nav-item" data-target="view-active-pickups">
+                <i data-lucide="map"></i> Active Pickups
+            </a>
+            <a class="nav-item" data-target="view-history">
+                <i data-lucide="history"></i> Delivery History
+            </a>
+            <a class="nav-item" data-target="view-volunteers">
+                <i data-lucide="users"></i> Volunteers
+            </a>
+            <a class="nav-item" data-target="view-settings">
+                <i data-lucide="settings"></i> Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="avatar">HH</div>
+            <div class="user-info">
+                <h4>Helping Hands</h4>
+                <p>
+                    <i data-lucide="shield-check" style="width: 12px; height: 12px; display: inline-block;"></i>
+                    Verified NGO
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="greeting">
+                <h1 id="topbar-title">Welcome back, Helping Hands 👋</h1>
+                <p id="topbar-subtitle">Here’s what’s happening with local food surplus today.</p>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="search-bar">
+                    <i data-lucide="search" style="color: var(--text-light); width: 20px;"></i>
+                    <input type="text" placeholder="Search donations, locations...">
+                </div>
+                <div class="icon-btn">
+                    <i data-lucide="bell" style="width: 20px; height: 20px;"></i>
+                    <div class="notification-dot" id="bell-dot"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Container (Wrapper for all Views) -->
+        <div class="dashboard-container">
+
+            <!-- VIEW: DASHBOARD (Default) -->
+            <div id="view-dashboard" class="view-section active">
+
+                <!-- SUMMARY CARDS -->
+                <div class="stats-grid">
+                    <div class="stat-card" id="stat-card-nearby">
+                        <div class="stat-icon"><i data-lucide="map-pin"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-nearby">0</div>
+                            <div class="stat-label">Nearby Donations</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" id="stat-card-active">
+                        <div class="stat-icon" style="background: var(--mustard-light); color: var(--mustard);"><i
+                                data-lucide="truck"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-active">0</div>
+                            <div class="stat-label">Active Pickups</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #F0FFF4; color: #38A169;"><i
+                                data-lucide="check-circle"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-completed">18</div>
+                            <div class="stat-label">Completed Deliveries</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="background: var(--deep-green); color: var(--bg-white);">
+                        <div class="stat-icon" style="background: rgba(255,255,255,0.1); color: var(--mustard);"><i
+                                data-lucide="users"></i></div>
+                        <div>
+                            <div class="stat-value" style="color: var(--bg-white);">2.4k</div>
+                            <div class="stat-label" style="color: rgba(255,255,255,0.8);">Meals Served</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAIN SPLIT -->
+                <div class="content-grid">
+
+                    <!-- LEFT COLUMN -->
+                    <div class="left-col">
+                        <section id="available">
+                            <div class="section-header">
+                                <h2 class="section-title">Available Donations <span id="live-indicator"
+                                        style="font-size: 11px; background: var(--status-urgent-bg); color: var(--status-urgent-text); padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: middle; font-weight: bold; text-transform: uppercase;">Live</span>
+                                </h2>
+                                <button
+                                    style="background:none; border:none; color:var(--deep-green); font-weight:600; cursor:pointer;">View
+                                    All</button>
+                            </div>
+                            <div class="donation-list" id="available-donations-list">
+                                <!-- Injected via JS -->
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- RIGHT COLUMN -->
+                    <div class="right-col">
+
+                        <!-- Featured Pickup (Dynamic Now) -->
+                        <section id="current-pickup">
+                            <div class="section-header">
+                                <h2 class="section-title">Current Pickup</h2>
+                            </div>
+
+                            <div class="active-pickup-card" id="active-pickup-display">
+                                <div class="pickup-header">
+                                    <div class="pickup-status">
+                                        <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+                                        On The Way
+                                    </div>
+                                    <button style="background:none; border:none; color:white; cursor:pointer;"><i
+                                            data-lucide="more-horizontal"></i></button>
+                                </div>
+                                <div class="pickup-details">
+                                    <h3 id="current-pickup-title">Food Name</h3>
+                                    <p class="pickup-qty" id="current-pickup-qty">Qty • Type</p>
+
+                                    <!-- ADDED: NGO Live Map Tracker -->
+                                    <div class="ngo-live-map-container" id="ngo-leaflet-map"></div>
+
+                                    <div class="pickup-meta-grid">
+                                        <div class="meta-item">
+                                            <i data-lucide="clock" style="color: var(--mustard); width: 20px;"></i>
+                                            <span id="current-pickup-eta">ETA: Calculating...</span>
+                                        </div>
+                                        <div class="meta-item">
+                                            <i data-lucide="map-pin" style="color: var(--mustard); width: 20px;"></i>
+                                            <span id="current-pickup-loc">Location</span>
+                                        </div>
+                                    </div>
+
+                                    <button class="btn-track" onclick="alert('Driver Contact: +91 8530988145')">
+                                        <i data-lucide="phone-call" style="width: 20px; height: 20px;"></i>
+                                        Call Volunteer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Empty state if no active pickups -->
+                            <div class="empty-state" id="empty-pickup-display"
+                                style="display: none; padding: 40px 24px;">
+                                <i data-lucide="map" style="width: 48px; height: 48px; color: var(--green-light);"></i>
+                                <p>No active pickups right now.<br>Accept a donation to dispatch a volunteer.</p>
+                            </div>
+                        </section>
+
+                        <!-- Accepted List -->
+                        <section id="track">
+                            <div class="section-header" style="margin-top: 16px;">
+                                <h2 class="section-title">Recently Accepted</h2>
+                            </div>
+                            <div id="accepted-donations-list">
+                                <!-- Injected via JS -->
+                            </div>
+                        </section>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: ACTIVE PICKUPS -->
+            <div id="view-active-pickups" class="view-section">
+                <div class="section-header">
+                    <h2 class="section-title">All Active Pickups</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Pickup ID</th>
+                            <th>Food Item & Quantity</th>
+                            <th>Pickup Location</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="active-pickups-table-body">
+                        <!-- Injected dynamically via JS based on accepted items -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: DELIVERY HISTORY -->
+            <div id="view-history" class="view-section">
+                <div class="section-header">
+                    <h2 class="section-title">Delivery History</h2>
+                    <button class="btn-accept"
+                        style="padding: 10px 20px; font-size: 13px; background: var(--bg-white); color: var(--deep-green); border: 1px solid var(--border-light);"><i
+                            data-lucide="download"></i> Export CSV</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Food Item</th>
+                            <th>Donor / Source</th>
+                            <th>Quantity</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Today, 2:30 PM</td>
+                            <td>Dal & Roti</td>
+                            <td>Aundh Community Kitchen</td>
+                            <td>40 portions</td>
+                            <td><span class="pill pill-fresh"
+                                    style="background: var(--green-light); color: var(--deep-green);">Delivered</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Yesterday, 8:15 PM</td>
+                            <td>Rice Meal</td>
+                            <td>Deccan Gymkhana</td>
+                            <td>50 boxes</td>
+                            <td><span class="pill pill-fresh"
+                                    style="background: var(--green-light); color: var(--deep-green);">Delivered</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Mar 27, 1:00 PM</td>
+                            <td>Fresh Fruit Packs</td>
+                            <td>Local Market Traders</td>
+                            <td>120 kg</td>
+                            <td><span class="pill pill-fresh"
+                                    style="background: var(--green-light); color: var(--deep-green);">Delivered</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Mar 26, 9:45 PM</td>
+                            <td>Leftover Buffet Items</td>
+                            <td>Grand Hotel Banquets</td>
+                            <td>150 meals</td>
+                            <td><span class="pill pill-fresh"
+                                    style="background: var(--green-light); color: var(--deep-green);">Delivered</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW: VOLUNTEERS -->
+            <div id="view-volunteers" class="view-section">
+                <div class="section-header">
+                    <h2 class="section-title">Volunteer Management</h2>
+                    <button class="btn-accept" style="padding: 10px 20px; font-size: 13px;"><i data-lucide="plus"></i>
+                        Add Volunteer</button>
+                </div>
+                <div class="volunteers-grid">
+                    <!-- Volunteer 1 -->
+                    <div class="volunteer-card">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div class="vol-avatar">RS</div>
+                            <div class="vol-info">
+                                <h4>Rahul Sharma</h4>
+                                <p><span class="vol-status"></span> Active • 45 Deliveries</p>
+                                <p style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">ID: VOL-001</p>
+                            </div>
+                        </div>
+                        <a href="tel:8530988145" class="btn-call" title="Call Rahul Sharma">
+                            <i data-lucide="phone-call" style="width: 20px; height: 20px;"></i>
+                        </a>
+                    </div>
+
+                    <!-- Volunteer 2 -->
+                    <div class="volunteer-card">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div class="vol-avatar" style="background: #EBF8FF; color: #3182CE;">PP</div>
+                            <div class="vol-info">
+                                <h4>Priya Patel</h4>
+                                <p><span class="vol-status"></span> Active • 32 Deliveries</p>
+                                <p style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">ID: VOL-002</p>
+                            </div>
+                        </div>
+                        <a href="tel:+918765432109" class="btn-call" title="Call Priya Patel">
+                            <i data-lucide="phone-call" style="width: 20px; height: 20px;"></i>
+                        </a>
+                    </div>
+
+                    <!-- Volunteer 3 -->
+                    <div class="volunteer-card">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div class="vol-avatar" style="background: #FFF5F5; color: #E53E3E;">AK</div>
+                            <div class="vol-info">
+                                <h4>Amit Kumar</h4>
+                                <p><span class="vol-status" style="background: #E53E3E;"></span> Offline • 12 Deliveries
+                                </p>
+                                <p style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">ID: VOL-003</p>
+                            </div>
+                        </div>
+                        <a href="tel:+917654321098" class="btn-call" title="Call Amit Kumar">
+                            <i data-lucide="phone-call" style="width: 20px; height: 20px;"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="view-section">
+                <div class="section-header">
+                    <h2 class="section-title">NGO Profile Settings</h2>
+                </div>
+                <div class="settings-card">
+                    <form onsubmit="event.preventDefault(); alert('Settings Saved!');">
+                        <div class="form-group">
+                            <label>Organization Name</label>
+                            <input type="text" value="Helping Hands Foundation">
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                            <div class="form-group">
+                                <label>Contact Email</label>
+                                <input type="email" value="contact@helpinghands.ngo">
+                            </div>
+                            <div class="form-group">
+                                <label>Contact Phone</label>
+                                <input type="text" value="+91 800 555 1234">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Operating Address / HQ</label>
+                            <textarea rows="3">123 Charity Lane, FC Road, Pune, Maharashtra 411004</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Receive Notifications for:</label>
+                            <div style="display: flex; gap: 24px; margin-top: 12px;">
+                                <label
+                                    style="font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 8px;"><input
+                                        type="checkbox" checked> Fresh Food</label>
+                                <label
+                                    style="font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 8px;"><input
+                                        type="checkbox" checked> Packaged Goods</label>
+                                <label
+                                    style="font-weight: 500; font-size: 15px; display: flex; align-items: center; gap: 8px;"><input
+                                        type="checkbox"> Raw Ingredients</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-accept" style="width: max-content; margin-top: 16px;">Save
+                            Changes</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ----------------------------------------------------
+        // SPA NAVIGATION LOGIC
+        // ----------------------------------------------------
+        const navItems = document.querySelectorAll('.nav-item');
+        const viewSections = document.querySelectorAll('.view-section');
+        const topbarTitle = document.getElementById('topbar-title');
+        const topbarSubtitle = document.getElementById('topbar-subtitle');
+
+        const viewMeta = {
+            'view-dashboard': { title: 'Welcome back, Helping Hands 👋', subtitle: 'Here’s what’s happening with local food surplus today.' },
+            'view-active-pickups': { title: 'Active Pickups Tracking', subtitle: 'Monitor the live status of food in transit.' },
+            'view-history': { title: 'Delivery History', subtitle: 'Review all completed and past food rescues.' },
+            'view-volunteers': { title: 'Volunteer Fleet', subtitle: 'Manage your delivery partners and assignments.' },
+            'view-settings': { title: 'Account Settings', subtitle: 'Update your NGO profile and preferences.' },
+        };
+
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const targetId = item.getAttribute('data-target');
+                if (!targetId) return;
+
+                navItems.forEach(nav => nav.classList.remove('active'));
+
+                if (item.innerText.includes('Available Food')) {
+                    document.querySelector('[data-target="view-dashboard"]').classList.add('active');
+                } else {
+                    item.classList.add('active');
+                }
+
+                viewSections.forEach(section => {
+                    section.classList.remove('active');
+                });
+                document.getElementById(targetId).classList.add('active');
+
+                if (viewMeta[targetId]) {
+                    topbarTitle.innerText = viewMeta[targetId].title;
+                    topbarSubtitle.innerText = viewMeta[targetId].subtitle;
+                }
+
+                if (targetId === 'view-dashboard' && liveMap) {
+                    setTimeout(() => liveMap.invalidateSize(), 300);
+                }
+
+                lucide.createIcons();
+            });
+        });
+
+        // ----------------------------------------------------
+        // REAL TIME MAP & AUTOMATIC STATUS SIMULATION
+        // ----------------------------------------------------
+        let liveMap = null;
+        let donorMarker = null;
+        let ngoMarker = null;
+        let routeLine = null;
+        let drivingInterval = null;
+        let activeMapDonationId = null;
+
+        // NGO aur Donor ki location ko thoda door rakha hai taaki distance/ETA zyada dikhe
+        const donorPosStatic = [18.5500, 73.9000]; // Target (Donor)
+        const startNgoPos = [18.5000, 73.8500]; // Start (NGO Base)
+
+        // Function: Coordinates se exact distance (km) nikalne ke liye
+        function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+            var R = 6371; // Earth ki radius km mein
+            var dLat = (lat2 - lat1) * (Math.PI / 180);
+            var dLon = (lon2 - lon1) * (Math.PI / 180);
+            var a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c; // Distance in km
+        }
+
+        function renderNgoLiveMap(donation) {
+            const mapContainer = document.getElementById('ngo-leaflet-map');
+            if (!mapContainer) return;
+
+            if (!liveMap) {
+                liveMap = L.map('ngo-leaflet-map', { zoomControl: false }).setView(donorPosStatic, 13);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    maxZoom: 19
+                }).addTo(liveMap);
+
+                const donorIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="map-pin donor-pin" style="position:relative; transform:none; left:0; top:0;"><i data-lucide="user"></i><div class="pin-pulse"></div></div>`,
+                    iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+
+                const ngoIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="map-pin ngo-pin" style="position:relative; transform:none; left:0; top:0;"><i data-lucide="truck"></i></div>`,
+                    iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+
+                donorMarker = L.marker(donorPosStatic, { icon: donorIcon }).addTo(liveMap);
+                ngoMarker = L.marker(startNgoPos, { icon: ngoIcon }).addTo(liveMap);
+
+                routeLine = L.polyline([startNgoPos, donorPosStatic], {
+                    color: '#EAA844', weight: 4, dashArray: '8, 8'
+                }).addTo(liveMap);
+
+                lucide.createIcons();
+            }
+
+            setTimeout(() => liveMap.invalidateSize(), 300);
+            liveMap.fitBounds(L.latLngBounds([startNgoPos, donorPosStatic]), { padding: [30, 30] });
+
+            // Start driving only when status is 'On The Way' and not already started
+            if (donation.status === 'On The Way' && activeMapDonationId !== donation.id) {
+                activeMapDonationId = donation.id;
+                startDrivingSimulation(donation.id);
+            }
+        }
+
+        function startDrivingSimulation(donationId) {
+            if (drivingInterval) clearInterval(drivingInterval);
+
+            // Total distance calculate karo starting me
+            const totalDistance = getDistanceFromLatLonInKm(startNgoPos[0], startNgoPos[1], donorPosStatic[0], donorPosStatic[1]);
+
+            let steps = 0;
+            const totalSteps = 40; // 40 seconds ka simulation hoga
+            const minsPerKm = 6; // Assume average city speed: 1 km = 6 minutes
+
+            drivingInterval = setInterval(() => {
+                // When Truck Arrives
+                if (steps >= totalSteps) {
+                    clearInterval(drivingInterval);
+                    document.getElementById('current-pickup-eta').innerText = "Arrived!";
+
+                    // UPDATE STATUS TO: Picked Up
+                    let d = getDonations();
+                    let idx = d.findIndex(x => String(x.id) === String(donationId));
+                    if (idx !== -1 && d[idx].status === 'On The Way') {
+                        d[idx].status = 'Picked Up';
+                        saveDonations(d);
+                        renderDashboard();
+                        showToast("Food Picked Up!", "Volunteer has safely collected the donation.");
+
+                        // UPDATE STATUS TO: Delivered (After 5 seconds)
+                        setTimeout(() => {
+                            let finalData = getDonations();
+                            let finalIdx = finalData.findIndex(x => String(x.id) === String(donationId));
+                            if (finalIdx !== -1 && finalData[finalIdx].status === 'Picked Up') {
+                                finalData[finalIdx].status = 'Delivered';
+                                saveDonations(finalData);
+                                renderDashboard();
+                                showToast("Delivery Complete!", "Food successfully reached the community.");
+                            }
+                        }, 5000);
+                    }
+                    return;
+                }
+
+                // Interpolate map position dynamically
+                let fraction = steps / totalSteps;
+                let currentLat = startNgoPos[0] + (donorPosStatic[0] - startNgoPos[0]) * fraction;
+                let currentLng = startNgoPos[1] + (donorPosStatic[1] - startNgoPos[1]) * fraction;
+
+                ngoMarker.setLatLng([currentLat, currentLng]);
+                routeLine.setLatLngs([[currentLat, currentLng], donorPosStatic]);
+
+                // Real-time Distance & ETA Math
+                let remainingDistance = totalDistance * (1 - fraction);
+                let eta = Math.ceil(remainingDistance * minsPerKm);
+                if (eta < 1) eta = 1; // Kam se kam 1 min dikhayega
+
+                let etaText = eta + " mins";
+                let distText = remainingDistance.toFixed(1) + " km away";
+
+                document.getElementById('current-pickup-eta').innerText = "ETA: " + etaText;
+
+                // Also update distance text if the element exists in HTML
+                if (document.getElementById('distance-text')) {
+                    document.getElementById('distance-text').innerText = distText;
+                }
+
+                // Push to LocalStorage for Donor Tab to sync LIVE
+                const liveData = {
+                    donationId: donationId,
+                    donorLat: donorPosStatic[0],
+                    donorLng: donorPosStatic[1],
+                    ngoLat: currentLat,
+                    ngoLng: currentLng,
+                    eta: etaText,
+                    distance: distText
+                };
+                localStorage.setItem('hungerBridge_liveTracking', JSON.stringify(liveData));
+
+                steps++;
+            }, 1000); // Har 1 second mein gadi thodi aage badhegi
+        }
+
+
+        // ----------------------------------------------------
+        // DATA MANAGEMENT (LocalStorage)
+        // ----------------------------------------------------
+        const initialDonations = [];
+        if (!localStorage.getItem('hungerBridge_donations')) {
+            localStorage.setItem('hungerBridge_donations', JSON.stringify(initialDonations));
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'hungerBridge_donations') {
+                renderDashboard();
+            }
+        });
+
+        function getDonations() { return JSON.parse(localStorage.getItem('hungerBridge_donations')) || []; }
+        function saveDonations(data) { localStorage.setItem('hungerBridge_donations', JSON.stringify(data)); }
+
+        function getUrgencyClass(urgency) {
+            if (urgency === 'Urgent') return 'pill-urgent';
+            if (urgency === 'Fresh') return 'pill-fresh';
+            return 'pill-nearby';
+        }
+
+        function showToast(title, message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `
+                <div class="toast-icon"><i data-lucide="bell-ring"></i></div>
+                <div class="toast-content">
+                    <h4>${title}</h4>
+                    <p>${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            const bellDot = document.getElementById('bell-dot');
+            bellDot.classList.add('pulse');
+            setTimeout(() => bellDot.classList.remove('pulse'), 3000);
+
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 400);
+            }, 5000);
+        }
+
+        // ----------------------------------------------------
+        // UI RENDERING LOGIC
+        // ----------------------------------------------------
+        function renderDashboard() {
+            const donations = getDonations();
+            const pending = donations.filter(d => d.status === 'pending' || d.status === 'Pending');
+            const accepted = donations.filter(d => ['accepted', 'Accepted', 'on_the_way', 'On The Way', 'picked_up', 'Picked Up', 'delivered', 'Delivered'].includes(d.status));
+
+            const onTheWay = accepted.filter(d => d.status.toLowerCase() === 'accepted' || d.status.toLowerCase() === 'on the way' || d.status === 'on_the_way' || d.status.toLowerCase() === 'picked up' || d.status === 'picked_up');
+            const completed = accepted.filter(d => d.status.toLowerCase() === 'delivered');
+
+            // Stats Update
+            const statNearby = document.getElementById('stat-nearby');
+            if (statNearby.textContent !== pending.length.toString()) {
+                document.getElementById('stat-card-nearby').classList.remove('highlight');
+                void document.getElementById('stat-card-nearby').offsetWidth;
+                document.getElementById('stat-card-nearby').classList.add('highlight');
+            }
+            statNearby.textContent = pending.length;
+
+            const statActive = document.getElementById('stat-active');
+            if (statActive.textContent !== onTheWay.length.toString()) {
+                document.getElementById('stat-card-active').classList.remove('highlight');
+                void document.getElementById('stat-card-active').offsetWidth;
+                document.getElementById('stat-card-active').classList.add('highlight');
+            }
+            statActive.textContent = onTheWay.length;
+            document.getElementById('stat-completed').textContent = 18 + completed.length;
+
+            // Pending Donations
+            const availableContainer = document.getElementById('available-donations-list');
+            if (pending.length === 0) {
+                availableContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="check-circle-2" style="width: 64px; height: 64px; color: var(--green-light);"></i>
+                        <p>No nearby donations available right now.<br>You'll be notified when new food is listed.</p>
+                    </div>`;
+            } else {
+                availableContainer.innerHTML = pending.map(d => {
+                    let iconType = d.icon || "package";
+                    let urgencyText = d.urgency || "Nearby";
+                    let foodType = d.type || "Food Donation";
+                    let foodItem = d.item || d.food || "Donation Item";
+                    let foodLoc = d.loc || d.address || "Local Area";
+                    let foodExp = d.expiry || d.time || "Check details";
+
+                    return `
+                    <div class="donation-card ${d.isNew ? 'new-item' : ''}" id="card-${d.id}">
+                        <div class="donation-info-wrap">
+                            <div class="food-icon-wrap"><i data-lucide="${iconType}" style="width: 32px; height: 32px;"></i></div>
+                            <div>
+                                <h3 class="food-title">${foodItem} <span class="pill ${getUrgencyClass(urgencyText)}">${urgencyText}</span></h3>
+                                <span class="food-qty">${d.qty} • ${foodType}</span>
+                                <div class="donation-meta">
+                                    <div class="meta-row"><i data-lucide="map-pin" class="icon"></i> ${foodLoc}</div>
+                                    <div class="meta-row"><i data-lucide="clock" class="icon"></i> ${foodExp}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn-accept" data-id="${d.id}"><i data-lucide="check-circle"></i> Accept</button>
+                    </div>
+                `}).join('');
+            }
+
+            // Active Pickups (Dynamic Map Section)
+            const activePickupDisplay = document.getElementById('active-pickup-display');
+            const emptyPickupDisplay = document.getElementById('empty-pickup-display');
+
+            if (onTheWay.length > 0) {
+                const activeDonation = onTheWay[0];
+                let foodItem = activeDonation.item || activeDonation.food || "Donation Item";
+                let foodType = activeDonation.type || "Food Donation";
+                let foodLoc = activeDonation.loc || activeDonation.address || "Local Area";
+
+                document.getElementById('current-pickup-title').innerText = foodItem;
+                document.getElementById('current-pickup-qty').innerText = `${activeDonation.qty} • ${foodType}`;
+                document.getElementById('current-pickup-loc').innerText = foodLoc;
+
+                activePickupDisplay.classList.add('show');
+                emptyPickupDisplay.style.display = 'none';
+
+                renderNgoLiveMap(activeDonation);
+
+            } else {
+                activePickupDisplay.classList.remove('show');
+                emptyPickupDisplay.style.display = 'flex';
+                if (drivingInterval) clearInterval(drivingInterval);
+            }
+
+            // Accepted List
+            const acceptedContainer = document.getElementById('accepted-donations-list');
+            const activePickupsTable = document.getElementById('active-pickups-table-body');
+            let activePickupsHTML = '';
+
+            if (accepted.length === 0) {
+                acceptedContainer.innerHTML = `<div class="empty-state" style="padding: 30px;">No accepted donations yet.</div>`;
+                activePickupsTable.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 40px;">No active pickups at the moment.</td></tr>`;
+            } else {
+                acceptedContainer.innerHTML = accepted.map(d => {
+                    let dStatus = d.status.toLowerCase();
+                    let statusText = d.status;
+                    let statusClass = "status-way";
+                    let iconName = "truck";
+                    let iconStyle = "";
+
+                    if (dStatus.includes('picked')) { statusClass = "status-picked"; iconName = "package-check"; }
+                    if (dStatus.includes('delivered')) { statusClass = "status-delivered"; iconName = "check-circle"; iconStyle = "background: var(--bg-cream); color: var(--text-muted);"; }
+                    if (dStatus.includes('accepted') || dStatus.includes('way')) { statusClass = "status-way"; iconName = "navigation"; }
+
+                    let foodItem = d.item || d.food;
+                    let foodLoc = d.loc || d.address;
+
+                    if (!dStatus.includes('delivered')) {
+                        activePickupsHTML += `
+                            <tr>
+                                <td style="color: var(--deep-green); font-weight: 700;">#${String(d.id).toUpperCase().substring(0, 8)}</td>
+                                <td>
+                                    <div style="font-weight: 700;">${foodItem}</div>
+                                    <div style="font-size: 13px; color: var(--text-muted);">${d.qty}</div>
+                                </td>
+                                <td>${foodLoc}</td>
+                                <td><span class="pill ${statusClass}">${statusText}</span></td>
+                                <td><button style="background:none; border:none; color:var(--mustard); font-weight:700; cursor:pointer;">Manage</button></td>
+                            </tr>
+                        `;
+                    }
+
+                    return `
+                    <div class="accepted-card">
+                        <div class="accepted-info">
+                            <div class="accepted-icon" style="${iconStyle}"><i data-lucide="${iconName}"></i></div>
+                            <div>
+                                <h4 class="accepted-title">${foodItem}</h4>
+                                <p class="accepted-qty">${d.qty}</p>
+                            </div>
+                        </div>
+                        <span class="accepted-status ${statusClass}">${statusText}</span>
+                    </div>
+                `}).join('');
+
+                activePickupsTable.innerHTML = activePickupsHTML || `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 40px;">No active pickups right now. Check history.</td></tr>`;
+            }
+
+            lucide.createIcons();
+            attachAcceptListeners();
+        }
+
+        // ----------------------------------------------------
+        // ACCEPT DONATION SEQUENCE
+        // ----------------------------------------------------
+        function attachAcceptListeners() {
+            const buttons = document.querySelectorAll('.btn-accept');
+            buttons.forEach(btn => {
+                if (btn.hasAttribute('data-id')) {
+                    btn.addEventListener('click', function () {
+                        acceptDonation(this.getAttribute('data-id'), this);
+                    });
+                }
+            });
+        }
+
+        function acceptDonation(id, btnElement) {
+            const card = document.getElementById(`card-${id}`);
+            if (card) card.classList.add('accepting');
+            btnElement.innerHTML = `<i data-lucide="loader-2" style="animation: spin 1s linear infinite;"></i> Processing...`;
+            lucide.createIcons();
+
+            setTimeout(() => {
+                let donations = getDonations();
+                const index = donations.findIndex(d => String(d.id) === String(id));
+
+                if (index !== -1) {
+                    // STEP 1: Status = Accepted
+                    donations[index].status = 'Accepted';
+                    delete donations[index].isNew;
+                    saveDonations(donations);
+
+                    let foodItem = donations[index].item || donations[index].food;
+                    showToast("Donation Accepted!", `Assigning volunteer for ${foodItem}.`);
+                    renderDashboard();
+
+                    // STEP 2: Status = On The Way (After 3 seconds)
+                    setTimeout(() => {
+                        let d2 = getDonations();
+                        let i2 = d2.findIndex(x => String(x.id) === String(id));
+                        if (i2 !== -1 && d2[i2].status === 'Accepted') {
+                            d2[i2].status = 'On The Way';
+                            saveDonations(d2);
+                            renderDashboard();
+                            showToast("Volunteer Dispatched", `Truck is now on the way for pickup.`);
+                        }
+                    }, 3000);
+                }
+            }, 500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.innerHTML = `@keyframes spin { 100% { transform: rotate(360deg); } }`;
+            document.head.appendChild(style);
+            renderDashboard();
+        });
+
+    </script>
+</body>
+
+</html>

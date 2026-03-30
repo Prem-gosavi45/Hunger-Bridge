@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donor Dashboard - Hunger Bridge</title>
+    
+    <!-- Premium Font Pairings: Playfair Display (Serif) & Inter (Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons for premium minimal icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- ADDED: Leaflet.js for Real-Time Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* ==========================================================================
+           CSS VARIABLES & RESET
+           ========================================================================== */
+        :root {
+            --bg-cream: #fefdf9;
+            --bg-body: #f4f1ea;
+            --c-green: #0d5c46;
+            --c-yellow: #f8d448;
+            --c-orange: #ea6a36;
+            --c-dark: #222222;
+            --c-muted: #6b6b6b;
+            --c-border: #e2dfd5;
+            
+            --font-serif: 'Playfair Display', serif;
+            --font-sans: 'Inter', sans-serif;
+            
+            --radius-sm: 12px;
+            --radius-md: 20px;
+            --radius-lg: 28px;
+            --radius-xl: 40px;
+            
+            --shadow-sm: 0 4px 12px rgba(0,0,0,0.03);
+            --shadow-md: 0 12px 32px rgba(0,0,0,0.06);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: var(--font-sans);
+            color: var(--c-dark);
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        button { border: none; background: none; cursor: pointer; font-family: inherit; }
+
+        /* ==========================================================================
+           WEB LAYOUT STRUCTURE
+           ========================================================================== */
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid var(--c-border);
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            min-height: 100vh;
+            background-color: var(--bg-cream);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-wrapper {
+            padding: 40px 48px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* --- SPA VIEW SWITCHING --- */
+        .page-view {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+        .page-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================================================
+           SIDEBAR STYLING
+           ========================================================================== */
+        .logo {
+            font-family: var(--font-serif);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--c-dark);
+            display: flex;
+            align-items: baseline;
+            letter-spacing: -0.5px;
+            margin-bottom: 48px;
+        }
+        .logo span {
+            color: var(--c-green);
+            font-size: 32px;
+            line-height: 0;
+            margin-left: 2px;
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            color: var(--c-muted);
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-body);
+            color: var(--c-dark);
+        }
+
+        .nav-item.active {
+            background-color: var(--c-green);
+            color: white;
+            box-shadow: 0 8px 20px rgba(13, 92, 70, 0.15);
+        }
+
+        .nav-bottom {
+            margin-top: auto;
+        }
+
+        /* ==========================================================================
+           TOP HEADER & NOTIFICATIONS
+           ========================================================================== */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .greeting h1 {
+            font-family: var(--font-serif);
+            font-size: 32px;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+        
+        .greeting p {
+            font-size: 14px;
+            color: var(--c-muted);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .icon-btn {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--c-border);
+            background: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: var(--c-dark);
+            position: relative;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+        .icon-btn:hover { border-color: var(--c-dark); }
+
+        .notification-dot {
+            position: absolute; top: 12px; right: 12px;
+            width: 8px; height: 8px;
+            background: var(--c-orange);
+            border-radius: 50%; border: 2px solid white;
+        }
+
+        /* Notification Dropdown */
+        .notification-dropdown {
+            position: absolute;
+            top: 56px;
+            right: 0;
+            width: 340px;
+            background: white;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--c-border);
+            padding: 20px;
+            display: none;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .notification-dropdown.active {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+        .notification-dropdown h4 {
+            font-family: var(--font-serif);
+            font-size: 20px;
+            margin-bottom: 8px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--bg-body);
+            color: var(--c-dark);
+        }
+        .notif-item {
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            background: white;
+            border: 1px solid var(--bg-body);
+            font-size: 13px;
+            color: var(--c-dark);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            transition: background 0.2s;
+        }
+        .notif-item:hover { background: var(--bg-body); }
+        .notif-item.unread {
+            background: rgba(13, 92, 70, 0.05);
+            border-left: 3px solid var(--c-green);
+            border-radius: 4px var(--radius-sm) var(--radius-sm) 4px;
+        }
+        .notif-icon {
+            color: var(--c-green);
+            font-size: 20px;
+            margin-top: 2px;
+        }
+        .notif-text {
+            flex: 1;
+            line-height: 1.4;
+        }
+        .notif-time {
+            font-size: 11px;
+            color: var(--c-muted);
+            margin-top: 6px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 8px 16px 8px 8px;
+            border-radius: 50px;
+            border: 1px solid var(--c-border);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+        }
+
+        .avatar-placeholder {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--c-green);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-serif);
+            font-size: 18px;
+            border: 2px solid var(--c-yellow);
+        }
+
+        .user-profile span {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* Mobile Header */
+        .mobile-header {
+            display: none;
+            padding: 20px 24px;
+            background: white;
+            border-bottom: 1px solid var(--c-border);
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ==========================================================================
+           DASHBOARD VIEW (GRID SYSTEM & CARDS)
+           ========================================================================== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 24px;
+            border: 1px solid var(--c-border);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+
+        .stat-icon {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+        }
+        .stat-card.c1 .stat-icon { background: rgba(13, 92, 70, 0.1); color: var(--c-green); }
+        .stat-card.c2 .stat-icon { background: rgba(248, 212, 72, 0.2); color: #d4a000; }
+        .stat-card.c3 .stat-icon { background: rgba(234, 106, 54, 0.1); color: var(--c-orange); }
+        
+        .stat-value { font-family: var(--font-serif); font-size: 36px; font-weight: 600; line-height: 1; margin-bottom: 4px;}
+        .stat-label { font-size: 14px; color: var(--c-muted); font-weight: 500; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        /* --- Featured CTA --- */
+        .featured-cta {
+            background: var(--c-green);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+        .featured-cta::after {
+            content: ''; position: absolute; right: -40px; bottom: -60px;
+            width: 250px; height: 250px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
+        }
+        .featured-cta h2 { font-family: var(--font-serif); font-size: 36px; line-height: 1.1; margin-bottom: 12px; max-width: 80%; }
+        .featured-cta h2 i { color: var(--c-yellow); font-style: italic; }
+        .featured-cta p { font-size: 15px; opacity: 0.85; margin-bottom: 32px; max-width: 70%; line-height: 1.6; }
+        
+        .btn-primary {
+            background: var(--c-yellow);
+            color: var(--c-dark);
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 15px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 8px;
+            box-shadow: 0 8px 20px rgba(248, 212, 72, 0.3);
+            transition: all 0.3s;
+            align-self: flex-start;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(248, 212, 72, 0.4); }
+        .btn-primary-outline {
+            background: transparent;
+            color: var(--c-green);
+            border: 2px solid var(--c-green);
+            padding: 16px 32px;
+            border-radius: 50px;
+            font-size: 15px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .btn-primary-outline:hover { background: var(--c-green); color: white; }
+
+        /* --- Tracking Card --- */
+        .tracking-card {
+            background: white;
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius-md);
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .section-title {
+            font-family: var(--font-sans);
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--c-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tracking-header {
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--bg-body);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .tracking-header-left {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .tracking-img {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            border: 1px solid var(--c-border);
+        }
+        .tracking-header h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+        .tracking-header p { font-size: 13px; color: var(--c-muted); margin-bottom: 0;}
+        
+        /* Vertical Timeline UI */
+        .timeline-vertical {
+            display: flex; flex-direction: column; gap: 20px; position: relative;
+            flex-grow: 1; padding-left: 12px;
+        }
+        .timeline-vertical::before {
+            content: ''; position: absolute; top: 10px; bottom: 10px; left: 23px;
+            width: 2px; background: var(--c-border); z-index: 1;
+        }
+        .timeline-step {
+            display: flex; align-items: center; gap: 16px; position: relative; z-index: 2;
+        }
+        .step-dot {
+            width: 24px; height: 24px; border-radius: 50%; background: white; border: 2px solid var(--c-border);
+            display: flex; align-items: center; justify-content: center; font-size: 12px; color: transparent;
+            transition: all 0.3s ease; flex-shrink: 0;
+        }
+        .step-label { font-size: 13px; font-weight: 500; color: var(--c-muted); }
+        
+        .timeline-step.completed .step-dot { background: var(--c-green); border-color: var(--c-green); color: white; }
+        .timeline-step.completed .step-label { color: var(--c-dark); font-weight: 600; }
+        .timeline-step.current .step-dot { border-color: var(--c-green); border-width: 4px; }
+        .timeline-step.current .step-label { color: var(--c-green); font-weight: 700; }
+
+        .bento-grid-secondary {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 32px;
+        }
+
+        /* --- Recent Donations --- */
+        .donations-list { display: flex; flex-direction: column; gap: 16px; }
+        
+        .donation-card {
+            background: white; border: 1px solid var(--c-border); border-radius: var(--radius-md);
+            padding: 20px; display: flex; gap: 20px; align-items: stretch;
+            box-shadow: var(--shadow-sm); transition: box-shadow 0.3s;
+            position: relative;
+        }
+        .donation-card:hover { box-shadow: var(--shadow-md); }
+        
+        .donation-img {
+            width: 96px; height: 96px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0;
+            border: 1px solid var(--c-border); background: var(--bg-body);
+        }
+
+        .donation-content {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+        }
+        
+        .donation-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .donation-title { font-family: var(--font-serif); font-size: 18px; font-weight: 600; margin-bottom: 4px; cursor: pointer; transition: color 0.2s;}
+        .donation-title:hover { color: var(--c-green); }
+        .donation-time { font-size: 12px; color: var(--c-muted); }
+        
+        .donation-meta { display: flex; gap: 24px; border-top: 1px solid var(--bg-body); padding-top: 12px;}
+        .meta-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--c-dark); font-weight: 500; }
+        .meta-item i { color: var(--c-muted); font-size: 16px; }
+
+        /* Delete Button */
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--c-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 8px;
+        }
+        .delete-btn:hover {
+            color: #d93025;
+            background: #fce8e6;
+        }
+
+        /* Status Pills */
+        .status-badge { padding: 6px 12px; border-radius: 50px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-Pending { background: #fff3cd; color: #856404; }
+        .status-Accepted { background: #d1ecf1; color: #0c5460; }
+        .status-On-The-Way { background: #ffe8d6; color: var(--c-orange); }
+        .status-Picked-Up { background: #e2d9f3; color: #553c9a; }
+        .status-Delivered { background: #d4edda; color: var(--c-green); }
+
+        /* --- Quick Actions --- */
+        .action-grid { display: flex; flex-direction: column; gap: 16px; }
+        .action-btn {
+            background: white; border: 1px solid var(--c-border); border-radius: var(--radius-md);
+            padding: 20px; display: flex; align-items: center; gap: 16px;
+            font-size: 14px; font-weight: 600; color: var(--c-dark);
+            box-shadow: var(--shadow-sm); transition: all 0.2s;
+        }
+        .action-btn:hover { background: #f9f8f4; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .action-btn i { font-size: 24px; color: var(--c-green); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center; padding: 60px 24px; background: white; border-radius: var(--radius-md); border: 1px dashed var(--c-border);
+        }
+        .empty-state i { font-size: 48px; color: var(--c-muted); margin-bottom: 16px; opacity: 0.5; }
+        .empty-state p { font-size: 15px; color: var(--c-muted); }
+
+        /* ==========================================================================
+           DONATION PAGE & PROFILE VIEW (Premium Form Additions)
+           ========================================================================== */
+        .form-page-container {
+            background: white;
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius-lg);
+            padding: 48px;
+            max-width: 1100px;
+            margin: 0 auto;
+            box-shadow: var(--shadow-sm);
+        }
+        .form-page-container.narrow {
+            max-width: 800px;
+        }
+
+        .form-page-header {
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--bg-body);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .form-page-header h2 {
+            font-family: var(--font-serif);
+            font-size: 36px;
+            margin-bottom: 12px;
+            color: var(--c-dark);
+        }
+        .form-page-header p {
+            color: var(--c-muted);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .form-section-title {
+            font-family: var(--font-serif);
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--c-dark);
+            margin: 40px 0 20px;
+        }
+        .form-section-title:first-of-type { margin-top: 0; }
+
+        .form-group { margin-bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .form-row-multi { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+        .form-group label { font-size: 14px; font-weight: 600; color: var(--c-dark); }
+        
+        .form-input {
+            width: 100%; padding: 16px; border: 1px solid var(--c-border); border-radius: var(--radius-sm);
+            background-color: var(--bg-body); font-family: var(--font-sans); font-size: 15px;
+            outline: none; transition: all 0.3s ease; color: var(--c-dark);
+        }
+        .form-input:focus { border-color: var(--c-green); background-color: white; box-shadow: 0 0 0 4px rgba(13, 92, 70, 0.1); }
+        .form-input:disabled { background-color: #f0f0f0; cursor: not-allowed; color: var(--c-muted); }
+        
+        select.form-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236b6b6b' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+        }
+
+        textarea.form-input { resize: vertical; min-height: 120px; }
+
+        /* Custom Clickable Pills for Options */
+        .pill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+        .pill-flex { display: flex; flex-wrap: wrap; gap: 12px; }
+        
+        .custom-pill input { display: none; }
+        .custom-pill label {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 14px 16px; border: 1px solid var(--c-border); border-radius: var(--radius-sm);
+            background: white; color: var(--c-muted); font-size: 14px; font-weight: 500;
+            cursor: pointer; transition: all 0.2s ease; text-align: center;
+        }
+        .custom-pill input:checked + label {
+            background: var(--c-green); color: white; border-color: var(--c-green);
+            box-shadow: 0 4px 12px rgba(13, 92, 70, 0.2);
+        }
+        .custom-pill label:hover { border-color: var(--c-dark); color: var(--c-dark); }
+        .custom-pill input:checked + label:hover { border-color: var(--c-green); color: white; }
+
+        /* Image Upload Area */
+        .upload-area {
+            border: 2px dashed var(--c-border); border-radius: var(--radius-md);
+            padding: 40px 24px; text-align: center; background: var(--bg-body);
+            cursor: pointer; transition: all 0.3s ease; position: relative;
+        }
+        .upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .upload-area:hover { border-color: var(--c-green); background: rgba(13, 92, 70, 0.03); }
+        .upload-area i { font-size: 40px; color: var(--c-muted); margin-bottom: 12px; }
+        .upload-area h4 { font-size: 16px; font-weight: 600; color: var(--c-dark); margin-bottom: 6px; }
+        .upload-area p { font-size: 13px; color: var(--c-muted); }
+        
+        /* Upload Image Preview */
+        .image-preview {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            margin-top: 16px;
+            display: none;
+            border: 1px solid var(--c-border);
+        }
+
+        .form-actions { display: flex; gap: 16px; margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--c-border); justify-content: flex-end; align-items: center;}
+        
+        .btn-secondary {
+            padding: 16px 32px; border-radius: 50px; font-size: 15px; font-weight: 600;
+            color: var(--c-dark); background: var(--bg-body); transition: background 0.2s;
+            cursor: pointer; border: none;
+        }
+        .btn-secondary:hover { background: #e8e5db; }
+        
+        /* Toast */
+        #toast {
+            position: fixed; top: 24px; right: 24px; background: var(--c-dark); color: white;
+            padding: 16px 32px; border-radius: 50px; font-size: 14px; font-weight: 600;
+            display: flex; align-items: center; gap: 12px; transform: translateY(-100px);
+            opacity: 0; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: 1000;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        #toast.show { transform: translateY(0); opacity: 1; }
+
+        /* ==========================================================================
+           MAP TRACKING UI (UPDATED FOR LEAFLET)
+           ========================================================================== */
+        .tracking-map-container {
+            width: 100%; height: 280px; border-radius: var(--radius-md);
+            margin-bottom: 24px; position: relative; overflow: hidden;
+            border: 1px solid var(--c-border);
+            background-color: #E8E5D9;
+        }
+        /* Removed background-image so Leaflet Map is visible */
+        
+        .map-pin {
+            position: absolute; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; transform: translate(-50%, -50%); z-index: 10;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .donor-pin { background: var(--c-dark); color: white; border: 3px solid white; }
+        .ngo-pin { background: var(--c-green); color: white; border: 3px solid white; }
+        
+        .pin-pulse {
+            position: absolute; width: 100%; height: 100%; border-radius: 50%;
+            background: var(--c-dark); opacity: 0.4; animation: ping 2s infinite; z-index: -1;
+        }
+        @keyframes ping { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.5); opacity: 0; } }
+
+        .map-overlay-card {
+            position: absolute; bottom: 20px; left: 20px; background: white;
+            padding: 16px 24px; border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
+            border: 1px solid var(--c-border); z-index: 1000; /* Increased to sit above Leaflet */
+        }
+        .map-overlay-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--c-muted); margin-bottom: 6px; }
+        .map-overlay-card p { font-size: 15px; color: var(--c-dark); line-height: 1.4; }
+
+        /* Hide Leaflet default attribution to keep UI clean */
+        .leaflet-control-attribution { display: none !important; }
+
+        /* ==========================================================================
+           RESPONSIVE DESIGN
+           ========================================================================== */
+        @media (max-width: 1024px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .bento-grid, .bento-grid-secondary { grid-template-columns: 1fr; }
+            .featured-cta { padding: 32px; }
+            .tracking-card { min-height: 400px; }
+            .form-page-container { padding: 32px; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; }
+            .content-wrapper { padding: 24px; }
+            
+            .mobile-header { display: flex; }
+            .topbar { display: none; }
+            
+            .stats-grid { grid-template-columns: 1fr; gap: 16px;}
+            .bento-grid, .bento-grid-secondary { gap: 24px; }
+            
+            /* Responsive Donation Card with Image */
+            .donation-card { flex-direction: column; gap: 16px; padding: 16px; }
+            .donation-img { width: 100%; height: 160px; border-radius: var(--radius-sm); }
+            .donation-meta { flex-direction: column; gap: 12px; }
+
+            .tracking-header { flex-direction: column; gap: 16px; }
+            
+            .form-page-container { padding: 24px; border: none; box-shadow: none; border-radius: 0; }
+            .form-page-header h2 { font-size: 28px; }
+            .form-page-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+            .form-row, .form-row-multi { grid-template-columns: 1fr; gap: 24px; }
+            
+            .form-actions { flex-direction: column; }
+            .btn-secondary, .btn-outline, .form-actions .btn-primary { width: 100%; text-align: center; justify-content: center; }
+            
+            .notification-dropdown { width: 100%; right: 0; position: fixed; top: 70px; border-radius: 0; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+            .tracking-map-container { height: 220px; }
+            .map-overlay-card { padding: 12px 16px; left: 12px; bottom: 12px; right: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast">
+        <i class="ph-fill ph-check-circle" style="color: var(--c-yellow); font-size: 20px;" id="toast-icon"></i>
+        <span id="toast-msg">Action Successful!</span>
+    </div>
+
+    <!-- SIDEBAR (Desktop) -->
+    <aside class="sidebar">
+        <a href="#" class="logo">HungerBridge<span>.</span></a>
+        
+        <ul class="nav-menu">
+            <li><a class="nav-item active" id="nav-dashboard" onclick="switchView('view-dashboard')"><i class="ph-fill ph-squares-four"></i> Dashboard</a></li>
+            <li><a class="nav-item" id="nav-donate" onclick="switchView('view-donate')"><i class="ph-bold ph-plus-circle"></i> Donate Food</a></li>
+            <li><a class="nav-item" id="nav-track" onclick="trackDonation()"><i class="ph ph-map-pin-line"></i> Track Status</a></li>
+            <li><a class="nav-item" id="nav-history" onclick="switchView('view-history')"><i class="ph ph-clock-counter-clockwise"></i> History</a></li>
+            <li><a class="nav-item" id="nav-profile" onclick="switchView('view-profile')"><i class="ph ph-user-circle"></i> Profile</a></li>
+        </ul>
+
+        <div class="nav-bottom">
+            <a href="login.html" class="nav-item"><i class="ph ph-sign-out"></i> Log Out</a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        
+        <!-- MOBILE HEADER -->
+        <header class="mobile-header">
+            <a href="#" class="logo" style="margin-bottom: 0; font-size: 20px;">HungerBridge<span>.</span></a>
+            <div class="avatar-placeholder" style="width: 32px; height: 32px; font-size: 14px;" id="mobile-avatar">P</div>
+        </header>
+
+        <div class="content-wrapper">
+            
+            <!-- TOPBAR (Desktop) - Persists across all views -->
+            <header class="topbar">
+                <div class="greeting">
+                    <p>Good morning,</p>
+                    <h1 id="user-name">Hello Prem 👋</h1>
+                </div>
+                <div class="topbar-right">
+                    
+                    <!-- Notification Bell & Dropdown -->
+                    <div style="position: relative;">
+                        <button class="icon-btn" onclick="toggleNotifications()">
+                            <i class="ph ph-bell"></i>
+                            <div class="notification-dot" id="notification-dot-desktop" style="display: none;"></div>
+                        </button>
+                        <div id="notification-dropdown" class="notification-dropdown">
+                            <h4>Notifications</h4>
+                            <div id="notif-list">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="user-profile" onclick="switchView('view-profile')">
+                        <div class="avatar-placeholder" id="user-avatar">P</div>
+                        <span>Donor Panel</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ==========================================
+                 VIEW 1: DASHBOARD
+                 ========================================== -->
+            <div id="view-dashboard" class="page-view active">
+                
+                <!-- ROW 1: STATS -->
+                <div class="stats-grid">
+                    <div class="stat-card c1">
+                        <div class="stat-icon"><i class="ph-fill ph-bowl-food"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-meals">0</div>
+                            <div class="stat-label">Meals Shared</div>
+                        </div>
+                    </div>
+                    <div class="stat-card c2">
+                        <div class="stat-icon"><i class="ph-fill ph-package"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-active">0</div>
+                            <div class="stat-label">Active Donations</div>
+                        </div>
+                    </div>
+                    <div class="stat-card c3">
+                        <div class="stat-icon"><i class="ph-fill ph-check-circle"></i></div>
+                        <div>
+                            <div class="stat-value" id="stat-delivered">0</div>
+                            <div class="stat-label">Deliveries Completed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROW 2: BENTO GRID (CTA + TRACKING) -->
+                <div class="bento-grid">
+                    <!-- Featured CTA -->
+                    <div class="featured-cta">
+                        <h2>Ready to share <i>food</i> today?</h2>
+                        <p>List your surplus resources and help verified NGOs collect them quickly. Make a real impact in your community.</p>
+                        <button class="btn-primary" onclick="switchView('view-donate')">
+                            <i class="ph-bold ph-plus"></i> Add New Donation
+                        </button>
+                    </div>
+
+                    <!-- Active Tracking -->
+                    <div class="tracking-card" id="tracking-section">
+                        <h3 class="section-title" style="margin-bottom: 0;">Live Tracking</h3>
+                        <div class="tracking-header">
+                            <div class="tracking-header-left">
+                                <img src="" alt="Food tracked" id="track-image" class="tracking-img" style="display: none;">
+                                <div>
+                                    <h3 id="track-title">Veg Biryani (30 boxes)</h3>
+                                    <p id="track-ngo">Hope Foundation is arriving soon.</p>
+                                </div>
+                            </div>
+                            <span class="status-badge status-On-The-Way" id="track-badge" style="display: inline-block;">On The Way</span>
+                        </div>
+                        
+                        <div class="timeline-vertical" id="timeline-ui">
+                            <div class="timeline-step completed" data-step="1">
+                                <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                <span class="step-label">Pending Review</span>
+                            </div>
+                            <div class="timeline-step completed" data-step="2">
+                                <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                <span class="step-label">Accepted by NGO</span>
+                            </div>
+                            <div class="timeline-step current" data-step="3">
+                                <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                <span class="step-label">On The Way</span>
+                            </div>
+                            <div class="timeline-step" data-step="4">
+                                <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                <span class="step-label">Picked Up safely</span>
+                            </div>
+                            <div class="timeline-step" data-step="5">
+                                <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                <span class="step-label">Delivered Successfully</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Track Button Overlay -->
+                        <button class="btn-outline" style="width: 100%; margin-top: 16px; padding: 12px; justify-content: center; font-size: 13px;" onclick="trackDonation()">
+                            <i class="ph ph-magnifying-glass"></i> View Full Details
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ROW 3: BENTO GRID SECONDARY (DONATIONS + ACTIONS) -->
+                <div class="bento-grid-secondary">
+                    <!-- Recent Donations -->
+                    <div class="recent-donations">
+                        <h3 class="section-title">
+                            Recent Donations
+                            <a href="#" onclick="switchView('view-history')">View All History</a>
+                        </h3>
+                        <div class="donations-list" id="donations-container">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="quick-actions-panel">
+                        <h3 class="section-title">Quick Actions</h3>
+                        <div class="action-grid">
+                            <button class="action-btn" onclick="switchView('view-donate')">
+                                <i class="ph-duotone ph-plus-circle"></i> Create Donation
+                            </button>
+                            <button class="action-btn" onclick="trackDonation()">
+                                <i class="ph-duotone ph-map-pin-line"></i> Track Shipments
+                            </button>
+                            <button class="action-btn" onclick="switchView('view-history')">
+                                <i class="ph-duotone ph-clock-counter-clockwise"></i> View Full History
+                            </button>
+                            <button class="action-btn" onclick="switchView('view-profile')">
+                                <i class="ph-duotone ph-gear"></i> Account Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <!-- END DASHBOARD VIEW -->
+
+            <!-- ==========================================
+                 VIEW 2: ADD DONATION PAGE
+                 ========================================== -->
+            <div id="view-donate" class="page-view">
+                
+                <div class="form-page-container">
+                    <div class="form-page-header">
+                        <div>
+                            <h2>Share your surplus food</h2>
+                            <p>Fill in the details below to list your donation. Nearby verified NGOs will be notified instantly and will coordinate the pickup.</p>
+                        </div>
+                        <button class="btn-outline" onclick="switchView('view-dashboard')"><i class="ph ph-arrow-left"></i> Back</button>
+                    </div>
+                    
+                    <form id="donation-form-page">
+                        
+                        <!-- 1. FOOD CATEGORY -->
+                        <h3 class="form-section-title">1. Food Category</h3>
+                        <div class="form-group">
+                            <div class="pill-grid">
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-fruits" name="foodCategory" value="Fruits" required>
+                                    <label for="cat-fruits">Fruits</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-veg" name="foodCategory" value="Vegetables">
+                                    <label for="cat-veg">Vegetables</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-bev" name="foodCategory" value="Beverages">
+                                    <label for="cat-bev">Beverages</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-bakery" name="foodCategory" value="Bakery">
+                                    <label for="cat-bakery">Bakery</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-cooked" name="foodCategory" value="Cooked Meals">
+                                    <label for="cat-cooked">Cooked Meals</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-dairy" name="foodCategory" value="Dairy">
+                                    <label for="cat-dairy">Dairy</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-grains" name="foodCategory" value="Grains / Dry Food">
+                                    <label for="cat-grains">Grains / Dry Food</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="cat-packed" name="foodCategory" value="Packed Food">
+                                    <label for="cat-packed">Packed Food</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. FOOD DETAILS -->
+                        <h3 class="form-section-title">2. Food Details</h3>
+                        <div class="form-group">
+                            <label>Food Item Name</label>
+                            <input type="text" id="don-name" class="form-input" placeholder="e.g. Veg Biryani, Bread Packets, Rice Meal" required>
+                        </div>
+                        <div class="form-group" style="margin-top: 16px;">
+                            <label style="margin-bottom: 8px;">Food Type</label>
+                            <div class="pill-flex">
+                                <div class="custom-pill">
+                                    <input type="radio" id="type-veg" name="foodType" value="Veg" required>
+                                    <label for="type-veg"><i class="ph-fill ph-leaf"></i> Veg</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="type-nonveg" name="foodType" value="Non-Veg">
+                                    <label for="type-nonveg"><i class="ph-fill ph-bone"></i> Non-Veg</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="type-vegan" name="foodType" value="Vegan">
+                                    <label for="type-vegan"><i class="ph-fill ph-plant"></i> Vegan</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="radio" id="type-mixed" name="foodType" value="Mixed">
+                                    <label for="type-mixed"><i class="ph-fill ph-intersect"></i> Mixed</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. QUANTITY -->
+                        <h3 class="form-section-title">3. Quantity</h3>
+                        <div class="form-row-multi">
+                            <div class="form-group">
+                                <label>Quantity Number</label>
+                                <input type="number" id="don-qty-num" min="1" class="form-input" placeholder="e.g. 50" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Unit</label>
+                                <select id="don-qty-unit" class="form-input" required>
+                                    <option value="" disabled selected>Select</option>
+                                    <option value="plates">plates</option>
+                                    <option value="boxes">boxes</option>
+                                    <option value="packets">packets</option>
+                                    <option value="kg">kg</option>
+                                    <option value="liters">liters</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 4. PREPARATION & EXPIRY -->
+                        <h3 class="form-section-title">4. Timings</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Prepared At</label>
+                                <input type="datetime-local" id="don-prep-time" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Best Before / Expiry Time</label>
+                                <input type="datetime-local" id="don-exp-time" class="form-input" required>
+                            </div>
+                        </div>
+
+                        <!-- 5. PICKUP DETAILS -->
+                        <h3 class="form-section-title">5. Pickup Details</h3>
+                        <div class="form-group">
+                            <label>Pickup Address</label>
+                            <input type="text" id="don-address" class="form-input" placeholder="Enter full pickup address" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Landmark</label>
+                                <input type="text" id="don-landmark" class="form-input" placeholder="e.g. Near Main Gate">
+                            </div>
+                            <div class="form-group">
+                                <label>Pickup Contact Number</label>
+                                <input type="tel" id="don-phone" class="form-input" placeholder="Enter contact number" required>
+                            </div>
+                        </div>
+
+                        <!-- 6. FOOD CONDITION -->
+                        <h3 class="form-section-title">6. Food Condition</h3>
+                        <div class="form-group">
+                            <div class="pill-flex">
+                                <div class="custom-pill">
+                                    <input type="checkbox" id="cond-fresh" value="Freshly Prepared">
+                                    <label for="cond-fresh">Freshly Prepared</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="checkbox" id="cond-packed" value="Properly Packed">
+                                    <label for="cond-packed">Properly Packed</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="checkbox" id="cond-refrigerated" value="Refrigerated">
+                                    <label for="cond-refrigerated">Refrigerated</label>
+                                </div>
+                                <div class="custom-pill">
+                                    <input type="checkbox" id="cond-room" value="Room Temperature">
+                                    <label for="cond-room">Room Temperature</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 7. ADDITIONAL NOTES -->
+                        <h3 class="form-section-title">7. Additional Notes</h3>
+                        <div class="form-group">
+                            <label>Notes for NGO (Optional)</label>
+                            <textarea id="don-notes" class="form-input" placeholder="Mention packaging details, allergens, handling instructions, or anything important for the NGO."></textarea>
+                        </div>
+
+                        <!-- 8. IMAGE UPLOAD -->
+                        <h3 class="form-section-title">8. Upload Image</h3>
+                        <div class="form-group">
+                            <div class="upload-area" id="upload-area">
+                                <input type="file" id="don-image" accept="image/*">
+                                <div id="upload-placeholder">
+                                    <i class="ph-duotone ph-image"></i>
+                                    <h4>Upload Food Image</h4>
+                                    <p>Add a photo to help NGOs understand the donation better.</p>
+                                </div>
+                            </div>
+                            <img id="image-preview" class="image-preview" alt="Food preview">
+                        </div>
+
+                        <!-- 9. CTA -->
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="switchView('view-dashboard')">Cancel</button>
+                            <button type="button" class="btn-outline" onclick="saveDraft()">Save Draft</button>
+                            <button type="submit" class="btn-primary" style="margin: 0;">Submit Donation</button>
+                        </div>
+                    </form>
+                </div>
+
+            </div> <!-- END DONATE VIEW -->
+
+            <!-- ==========================================
+                 VIEW 3: TRACKING PAGE
+                 ========================================== -->
+            <div id="view-track" class="page-view">
+                <div class="form-page-container" style="max-width: 1200px;">
+                    <div class="form-page-header">
+                        <div>
+                            <h2>Track Donation</h2>
+                            <p>Monitor your donation from pickup to delivery</p>
+                        </div>
+                        <button class="btn-outline" onclick="switchView('view-dashboard')"><i class="ph ph-arrow-left"></i> Back to Dashboard</button>
+                    </div>
+
+                    <!-- CHANGED: LIVE MAP TRACKING (Leaflet JS Base) -->
+                    <div class="tracking-map-container" id="track-map-container" style="display: none;">
+                        <!-- Leaflet Real Map Div -->
+                        <div id="live-leaflet-map" style="position: absolute; inset: 0; z-index: 1;"></div>
+                        
+                        <!-- Overlay details floating above map -->
+                        <div class="map-overlay-card">
+                            <h4>Live Location</h4>
+                            <p id="map-overlay-text">Volunteer is arriving in <br><strong style="font-size: 20px; color: var(--c-green);">15 mins</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="bento-grid" style="grid-template-columns: 1.5fr 1fr;">
+                        
+                        <!-- Left Column: Timeline & Status -->
+                        <div style="display: flex; flex-direction: column; gap: 24px;">
+                            
+                            <div class="tracking-card">
+                                <div class="tracking-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 16px;">
+                                    <div>
+                                        <h3 style="font-size: 24px;" id="full-track-message">Waiting for NGO...</h3>
+                                        <p id="full-track-submessage" style="font-size: 14px;">Your donation is pending review and awaiting acceptance.</p>
+                                    </div>
+                                    <span class="status-badge" id="full-track-badge" style="display: inline-flex; align-items: center; height: fit-content;">Pending</span>
+                                </div>
+
+                                <!-- Big Timeline -->
+                                <div class="timeline-vertical" id="full-timeline-ui" style="padding: 32px 24px; background: var(--bg-body); border-radius: var(--radius-md); margin-top: 16px;">
+                                    <div class="timeline-step" data-step="1">
+                                        <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                        <span class="step-label" style="font-size: 15px;">Pending</span>
+                                    </div>
+                                    <div class="timeline-step" data-step="2">
+                                        <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                        <span class="step-label" style="font-size: 15px;">Accepted</span>
+                                    </div>
+                                    <div class="timeline-step" data-step="3">
+                                        <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                        <span class="step-label" style="font-size: 15px;">On The Way</span>
+                                    </div>
+                                    <div class="timeline-step" data-step="4">
+                                        <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                        <span class="step-label" style="font-size: 15px;">Picked Up</span>
+                                    </div>
+                                    <div class="timeline-step" data-step="5">
+                                        <div class="step-dot"><i class="ph-bold ph-check"></i></div>
+                                        <span class="step-label" style="font-size: 15px;">Delivered</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Summary Card -->
+                            <div class="donation-card" style="background: var(--bg-body); border: none; box-shadow: none;">
+                                <img id="full-track-img" src="" class="donation-img" style="width: 120px; height: 120px;" alt="Food">
+                                <div class="donation-content">
+                                    <h4 class="donation-title" id="full-track-food" style="font-size: 22px;">Food Name</h4>
+                                    <div class="donation-meta" style="border: none; padding-top: 0; margin-top: 8px;">
+                                        <div class="meta-item"><i class="ph-fill ph-package"></i> <span id="full-track-qty">Qty</span></div>
+                                        <div class="meta-item"><i class="ph-fill ph-clock"></i> <span id="full-track-time">Time</span></div>
+                                    </div>
+                                    <div class="meta-item" style="margin-top: 8px; color: var(--c-muted);">
+                                        <i class="ph-fill ph-map-pin"></i> <span id="full-track-address">Address</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Right Column: Details & Actions -->
+                        <div style="display: flex; flex-direction: column; gap: 24px;">
+                            
+                            <!-- NGO Details -->
+                            <div class="tracking-card" id="track-ngo-card" style="padding: 24px; height: auto;">
+                                <h3 class="section-title" style="font-size: 16px; margin-bottom: 20px;">NGO Details</h3>
+                                <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px;">
+                                    <div class="avatar-placeholder" style="width: 48px; height: 48px; font-size: 20px;">H</div>
+                                    <div>
+                                        <h4 style="font-size: 16px; font-weight: 600;">Prem Foundation</h4>
+                                        <p style="font-size: 13px; color: var(--c-muted);">Verified Partner</p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 16px; font-size: 14px;">
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--bg-body); padding-bottom: 12px;">
+                                        <span style="color: var(--c-muted);">Pickup Person</span>
+                                        <span style="font-weight: 600;">prem Gosavi</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: var(--c-muted);">Contact</span>
+                                        <span style="font-weight: 600;">+91 85309988145</span>
+                                    </div>
+                                </div>
+                                <button class="btn-primary" style="width: 100%; justify-content: center; margin-top: 24px; border-radius: 12px;" onclick="window.location.href='tel:+9108530988145'">
+                                    <i class="ph-fill ph-phone-call"></i> Call NGO
+                                </button>
+                            </div>
+
+                            <!-- Pickup Info Details -->
+                            <div class="tracking-card" id="track-info-card" style="padding: 24px; height: auto;">
+                                <h3 class="section-title" style="font-size: 16px; margin-bottom: 20px;">Pickup Details</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    <div style="display: flex; align-items: center; gap: 16px;">
+                                        <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--bg-body); display: flex; align-items: center; justify-content: center; color: var(--c-green); font-size: 24px;"><i class="ph-fill ph-clock"></i></div>
+                                        <div>
+                                            <p style="font-size: 12px; color: var(--c-muted);">Estimated Arrival</p>
+                                            <h4 style="font-size: 16px; font-weight: 600;" id="eta-text">25 Mins</h4>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 16px;">
+                                        <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--bg-body); display: flex; align-items: center; justify-content: center; color: var(--c-orange); font-size: 24px;"><i class="ph-fill ph-navigation-arrow"></i></div>
+                                        <div>
+                                            <p style="font-size: 12px; color: var(--c-muted);">Distance</p>
+                                            <h4 style="font-size: 16px; font-weight: 600;" id="distance-text">4.2 km away</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- END TRACK VIEW -->
+
+            <!-- ==========================================
+                 VIEW 4: PROFILE PAGE
+                 ========================================== -->
+            <div id="view-profile" class="page-view">
+                <div class="form-page-container narrow" style="max-width: 800px;">
+                    <div class="form-page-header">
+                        <div>
+                            <h2>Profile Settings</h2>
+                            <p>Manage your account details and personal preferences.</p>
+                        </div>
+                        <button class="btn-outline" onclick="switchView('view-dashboard')"><i class="ph ph-arrow-left"></i> Back to Dashboard</button>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 40px;">
+                        <div class="avatar-placeholder" id="profile-large-avatar" style="width: 80px; height: 80px; font-size: 32px;">P</div>
+                        <div>
+                            <h3 id="profile-display-name" style="font-family: var(--font-serif); font-size: 24px; margin-bottom: 4px; color: var(--c-dark);">Prem</h3>
+                            <p style="color: var(--c-muted); font-size: 14px;">Donor Account</p>
+                        </div>
+                    </div>
+
+                    <form id="profile-form">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="profile-name" class="form-input" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="profile-email" class="form-input" disabled title="Email cannot be changed directly">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="profile-phone" class="form-input" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" id="profile-address" class="form-input" required>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" style="margin: 0; width: 100%; justify-content: center;">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div> <!-- END PROFILE VIEW -->
+
+            <!-- ==========================================
+                 VIEW 5: HISTORY PAGE
+                 ========================================== -->
+            <div id="view-history" class="page-view">
+                <div class="form-page-container" style="max-width: 1100px;">
+                    <div class="form-page-header">
+                        <div>
+                            <h2>Donation History</h2>
+                            <p>View all your past and current food donations in one place.</p>
+                        </div>
+                        <button class="btn-outline" onclick="switchView('view-dashboard')"><i class="ph ph-arrow-left"></i> Back to Dashboard</button>
+                    </div>
+
+                    <div class="donations-list" id="full-history-container">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div> <!-- END HISTORY VIEW -->
+
+        </div>
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. Mock Data Initialization (Fallbacks if localStorage is empty) ---
+        const defaultUser = { name: "Prem", role: "donor", email: "prem@example.com", phone: "+91 9876543210", address: "Kothrud, Pune" };
+        const defaultDonations = []; // Empty for true new signup state
+
+        if (!localStorage.getItem('hungerBridge_currentUser')) {
+            localStorage.setItem('hungerBridge_currentUser', JSON.stringify(defaultUser));
+        }
+        if (!localStorage.getItem('hungerBridge_donations')) {
+            localStorage.setItem('hungerBridge_donations', JSON.stringify(defaultDonations));
+        }
+
+        // ==========================================
+        // ADDED: REAL TIME LEAFLET MAP LOGIC
+        // ==========================================
+        let liveMap = null;
+        let donorLiveMarker = null;
+        let ngoLiveMarker = null;
+        let liveRouteLine = null;
+        window.currentTrackedDonationId = null; // Remember what we are tracking
+
+        function renderLiveMap(donationId) {
+            const mapContainer = document.getElementById('live-leaflet-map');
+            if(!mapContainer) return;
+
+            // Initialize Map Once
+            if (!liveMap) {
+                liveMap = L.map('live-leaflet-map', { zoomControl: false }).setView([18.5204, 73.8567], 13);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    maxZoom: 19
+                }).addTo(liveMap);
+
+                // Use the exact original HTML matching the design
+                const donorIcon = L.divIcon({
+                    className: '', // Clear default class
+                    html: `<div class="map-pin donor-pin" style="position:relative; transform:none; left:0; top:0;"><i class="ph-fill ph-house"></i><div class="pin-pulse"></div></div>`,
+                    iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+
+                const ngoIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="map-pin ngo-pin" style="position:relative; transform:none; left:0; top:0; animation:none;"><i class="ph-fill ph-car-profile"></i></div>`,
+                    iconSize: [40, 40], iconAnchor: [20, 20]
+                });
+
+                donorLiveMarker = L.marker([18.5204, 73.8567], {icon: donorIcon}).addTo(liveMap);
+                ngoLiveMarker = L.marker([18.5000, 73.8500], {icon: ngoIcon}).addTo(liveMap);
+            }
+
+            // Fix map size when toggling visibility
+            setTimeout(() => liveMap.invalidateSize(), 300);
+
+            // Fetch live coordinates pushed by NGO Dashboard
+            const liveData = JSON.parse(localStorage.getItem('hungerBridge_liveTracking'));
+            
+            if (liveData && liveData.donationId === donationId) {
+                const donorPos = [liveData.donorLat, liveData.donorLng];
+                const ngoPos = [liveData.ngoLat, liveData.ngoLng];
+
+                donorLiveMarker.setLatLng(donorPos);
+                ngoLiveMarker.setLatLng(ngoPos);
+
+                // Draw Path
+                if(liveRouteLine) liveMap.removeLayer(liveRouteLine);
+                liveRouteLine = L.polyline([ngoPos, donorPos], {
+                    color: '#0d5c46', weight: 4, dashArray: '8, 8'
+                }).addTo(liveMap);
+
+                liveMap.fitBounds(liveRouteLine.getBounds(), {padding: [50, 50]});
+
+                // Update text overlays if provided
+                if(liveData.distance) document.getElementById('distance-text').textContent = liveData.distance;
+                if(liveData.eta) document.getElementById('eta-text').textContent = liveData.eta;
+            }
+        }
+        // ==========================================
+
+        // --- 2. SPA View Switching Logic ---
+        function switchView(viewId) {
+            // Hide all views
+            const views = document.querySelectorAll('.page-view');
+            views.forEach(view => view.classList.remove('active'));
+            
+            // Show target view
+            document.getElementById(viewId).classList.add('active');
+
+            // Update sidebar active states
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            if(viewId === 'view-dashboard') {
+                document.getElementById('nav-dashboard').classList.add('active');
+            } else if (viewId === 'view-donate') {
+                document.getElementById('nav-donate').classList.add('active');
+            } else if (viewId === 'view-track') {
+                document.getElementById('nav-track').classList.add('active');
+            } else if (viewId === 'view-history') {
+                document.getElementById('nav-history').classList.add('active');
+            } else if (viewId === 'view-profile') {
+                document.getElementById('nav-profile').classList.add('active');
+                loadProfileData(); // Load fresh data when opening profile
+            }
+
+            // Scroll to top when switching
+            window.scrollTo(0,0);
+        }
+
+        // --- 3. Load Data & Populate UI ---
+        function loadDashboardData() {
+            // Load User Info
+            const currentUser = JSON.parse(localStorage.getItem('hungerBridge_currentUser'));
+            if (currentUser && currentUser.name) {
+                const firstName = currentUser.name.split(' ')[0];
+                document.getElementById('user-name').innerHTML = `Hello ${firstName} 👋`;
+                document.getElementById('user-avatar').textContent = firstName.charAt(0).toUpperCase();
+                document.getElementById('mobile-avatar').textContent = firstName.charAt(0).toUpperCase();
+            }
+
+            // Load Donations & Calculate Stats
+            const donations = JSON.parse(localStorage.getItem('hungerBridge_donations')) || [];
+            const mealsShared = donations.reduce((acc, curr) => acc + parseInt(curr.qty.match(/\d+/) || 0), 0);
+            const activeDonations = donations.filter(d => d.status !== 'Delivered' && d.status !== 'Cancelled').length;
+            const deliveriesCompleted = donations.filter(d => d.status === 'Delivered').length;
+
+            document.getElementById('stat-meals').textContent = mealsShared || "0"; 
+            document.getElementById('stat-active').textContent = activeDonations || "0";
+            document.getElementById('stat-delivered').textContent = deliveriesCompleted || "0";
+
+            // Populate Recent Donations List (Dashboard 3 items)
+            const container = document.getElementById('donations-container');
+            container.innerHTML = ''; 
+
+            if (donations.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="ph-duotone ph-package"></i>
+                        <p style="margin-top: 16px;">No donations yet. Start sharing today!</p>
+                    </div>`;
+            } else {
+                donations.slice(0, 3).forEach(d => {
+                    const statusClass = `status-${d.status.replace(/\s+/g, '-')}`;
+                    const imgUrl = d.image || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=200';
+                    const cardHTML = `
+                        <div class="donation-card" onclick="trackDonation(${d.id})" style="cursor: pointer;">
+                            <img src="${imgUrl}" alt="${d.food}" class="donation-img">
+                            <div class="donation-content">
+                                <div class="donation-header">
+                                    <div>
+                                        <h4 class="donation-title">${d.food}</h4>
+                                        <span class="donation-time">${d.time}</span>
+                                    </div>
+                                    <div style="display: flex; gap: 12px; align-items: center;">
+                                        <span class="status-badge ${statusClass}">${d.status}</span>
+                                        <button class="delete-btn" onclick="event.stopPropagation(); deleteDonation(${d.id})" title="Delete Donation">
+                                            <i class="ph ph-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="donation-meta">
+                                    <div class="meta-item"><i class="ph-fill ph-package"></i> ${d.qty}</div>
+                                    <div class="meta-item"><i class="ph-fill ph-map-pin"></i> ${d.address}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', cardHTML);
+                });
+            }
+
+            // Populate Full History List
+            populateHistory(donations);
+
+            // Setup Dashboard Mini Tracking Timeline Card
+            const activeTracking = donations.find(d => d.status === 'On The Way' || d.status === 'Accepted' || d.status === 'Picked Up') || donations[0];
+            const trackingSection = document.getElementById('tracking-section');
+            
+            if (activeTracking) {
+                trackingSection.style.display = 'flex'; 
+                document.getElementById('track-title').textContent = `${activeTracking.food} (${activeTracking.qty})`;
+                
+                const trackImg = document.getElementById('track-image');
+                trackImg.src = activeTracking.image || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=200';
+                trackImg.style.display = 'block';
+
+                const statusClass = `status-${activeTracking.status.replace(/\s+/g, '-')}`;
+                const badgeEl = document.getElementById('track-badge');
+                badgeEl.textContent = activeTracking.status;
+                badgeEl.className = `status-badge ${statusClass}`;
+                
+                // Update small timeline
+                const steps = ['Pending', 'Accepted', 'On The Way', 'Picked Up', 'Delivered'];
+                let currentIndex = steps.indexOf(activeTracking.status);
+                if (currentIndex === -1) currentIndex = 0;
+                const stepElements = document.getElementById('timeline-ui').querySelectorAll('.timeline-step');
+                stepElements.forEach((el, index) => {
+                    el.className = 'timeline-step'; 
+                    if (index < currentIndex) { el.classList.add('completed'); } 
+                    else if (index === currentIndex) { el.classList.add('current'); }
+                });
+
+            } else {
+                trackingSection.style.display = 'none';
+            }
+        }
+
+        // Action: Populate Full History
+        function populateHistory(donations) {
+            const container = document.getElementById('full-history-container');
+            container.innerHTML = '';
+            
+            if (donations.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="ph-duotone ph-clock-counter-clockwise"></i>
+                        <p style="margin-top: 16px;">No donation history available yet.</p>
+                    </div>`;
+            } else {
+                donations.forEach(d => {
+                    const statusClass = `status-${d.status.replace(/\s+/g, '-')}`;
+                    const imgUrl = d.image || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=200';
+                    const cardHTML = `
+                        <div class="donation-card" onclick="trackDonation(${d.id})" style="cursor: pointer;">
+                            <img src="${imgUrl}" alt="${d.food}" class="donation-img">
+                            <div class="donation-content">
+                                <div class="donation-header">
+                                    <div>
+                                        <h4 class="donation-title">${d.food}</h4>
+                                        <span class="donation-time">${d.time}</span>
+                                    </div>
+                                    <div style="display: flex; gap: 12px; align-items: center;">
+                                        <span class="status-badge ${statusClass}">${d.status}</span>
+                                        <button class="delete-btn" onclick="event.stopPropagation(); deleteDonation(${d.id})" title="Delete Donation">
+                                            <i class="ph ph-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="donation-meta">
+                                    <div class="meta-item"><i class="ph-fill ph-package"></i> ${d.qty}</div>
+                                    <div class="meta-item"><i class="ph-fill ph-map-pin"></i> ${d.address}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', cardHTML);
+                });
+            }
+        }
+
+        // Action: Load Full Tracking Page Data
+        window.trackDonation = function(id = null) {
+            const donations = JSON.parse(localStorage.getItem('hungerBridge_donations')) || [];
+            if(donations.length === 0) {
+                showToast("No donations to track.", true);
+                return;
+            }
+
+            // If no ID passed, try to find an active one, otherwise default to latest
+            let donationToTrack = id 
+                ? donations.find(d => d.id === id) 
+                : donations.find(d => d.status === 'On The Way' || d.status === 'Accepted' || d.status === 'Picked Up') || donations[0];
+
+            if(!donationToTrack) return;
+            
+            // Set current tracking ID for storage listener
+            window.currentTrackedDonationId = donationToTrack.id;
+
+            // Populate Track View
+            document.getElementById('full-track-food').textContent = donationToTrack.food;
+            document.getElementById('full-track-qty').textContent = donationToTrack.qty;
+            document.getElementById('full-track-time').textContent = donationToTrack.time;
+            document.getElementById('full-track-address').textContent = donationToTrack.address;
+            document.getElementById('full-track-img').src = donationToTrack.image || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=200';
+            
+            const badgeEl = document.getElementById('full-track-badge');
+            badgeEl.textContent = donationToTrack.status;
+            badgeEl.className = `status-badge status-${donationToTrack.status.replace(/\s+/g, '-')}`;
+
+            // Dynamic Tracking Message & Map Visibility
+            const msgObj = document.getElementById('full-track-message');
+            const subMsgObj = document.getElementById('full-track-submessage');
+            const ngoCard = document.getElementById('track-ngo-card');
+            const infoCard = document.getElementById('track-info-card');
+            
+            // Map Elements
+            const mapContainer = document.getElementById('track-map-container');
+            const mapOverlayText = document.getElementById('map-overlay-text');
+
+            if(donationToTrack.status === 'Pending') {
+                msgObj.textContent = "Waiting for NGO...";
+                subMsgObj.textContent = "Your donation is pending review and awaiting acceptance.";
+                ngoCard.style.opacity = '0.3'; 
+                infoCard.style.opacity = '0.3';
+                mapContainer.style.display = 'none';
+            } else if(donationToTrack.status === 'Accepted') {
+                msgObj.textContent = "Donation Accepted!";
+                subMsgObj.textContent = "An NGO has accepted your donation and will assign a pickup soon.";
+                ngoCard.style.opacity = '1';
+                infoCard.style.opacity = '0.3';
+                
+                mapContainer.style.display = 'block';
+                mapOverlayText.innerHTML = 'Volunteer assigned. <br><strong>Preparing to leave.</strong>';
+                renderLiveMap(donationToTrack.id); // Load Map
+            } else if(donationToTrack.status === 'On The Way') {
+                msgObj.textContent = "Pickup is arriving soon!";
+                subMsgObj.textContent = "The volunteer is on their way to your location.";
+                ngoCard.style.opacity = '1';
+                infoCard.style.opacity = '1';
+                
+                mapContainer.style.display = 'block';
+                mapOverlayText.innerHTML = 'Volunteer is arriving in <br><strong style="font-size: 20px; color: var(--c-green);">15 mins</strong>';
+                renderLiveMap(donationToTrack.id); // Load Map
+            } else if(donationToTrack.status === 'Picked Up') {
+                msgObj.textContent = "Food Picked Up!";
+                subMsgObj.textContent = "Your donation has been safely picked up and is in transit.";
+                ngoCard.style.opacity = '1';
+                infoCard.style.opacity = '1';
+                
+                mapContainer.style.display = 'block';
+                mapOverlayText.innerHTML = 'Food picked up. <br><strong>In transit to distribution.</strong>';
+                renderLiveMap(donationToTrack.id); // Load Map
+            } else if(donationToTrack.status === 'Delivered') {
+                msgObj.textContent = "Delivery Complete!";
+                subMsgObj.textContent = "Thank you! Your food has successfully reached those in need.";
+                ngoCard.style.opacity = '1';
+                infoCard.style.opacity = '1';
+                mapContainer.style.display = 'none';
+            }
+
+            // Update Big Timeline
+            const steps = ['Pending', 'Accepted', 'On The Way', 'Picked Up', 'Delivered'];
+            let currentIndex = steps.indexOf(donationToTrack.status);
+            if (currentIndex === -1) currentIndex = 0;
+            const fullStepElements = document.getElementById('full-timeline-ui').querySelectorAll('.timeline-step');
+            fullStepElements.forEach((el, index) => {
+                el.className = 'timeline-step'; 
+                if (index < currentIndex) { el.classList.add('completed'); } 
+                else if (index === currentIndex) { el.classList.add('current'); }
+            });
+
+            switchView('view-track');
+        };
+
+        // Action: Delete Donation
+        window.deleteDonation = function(id) {
+            if(confirm("Are you sure you want to delete this donation?")) {
+                let donations = JSON.parse(localStorage.getItem('hungerBridge_donations')) || [];
+                donations = donations.filter(d => d.id !== id);
+                localStorage.setItem('hungerBridge_donations', JSON.stringify(donations));
+                
+                addNotification('You successfully deleted a donation record.');
+                showToast("Donation deleted successfully.", true);
+                loadDashboardData();
+            }
+        };
+
+        // --- Notifications Logic ---
+        function loadNotifications() {
+            let notifs = JSON.parse(localStorage.getItem('hungerBridge_notifications'));
+            if (!notifs) {
+                notifs = [
+                    { id: Date.now(), text: "Welcome to Hunger Bridge! Your donor account is ready.", time: "Just now", read: false }
+                ];
+                localStorage.setItem('hungerBridge_notifications', JSON.stringify(notifs));
+            }
+            renderNotifications(notifs);
+        }
+
+        function renderNotifications(notifs) {
+            const container = document.getElementById('notif-list');
+            container.innerHTML = '';
+            let unreadCount = 0;
+
+            if (notifs.length === 0) {
+                container.innerHTML = '<p style="font-size:13px; color:var(--c-muted); text-align:center; padding: 16px 0;">No new notifications</p>';
+            } else {
+                notifs.slice(0, 10).forEach(n => {
+                    if (!n.read) unreadCount++;
+                    container.innerHTML += `
+                        <div class="notif-item ${n.read ? '' : 'unread'}">
+                            <i class="ph-fill ph-bell-ringing notif-icon"></i>
+                            <div class="notif-text">
+                                ${n.text}
+                                <span class="notif-time">${n.time}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            const dot1 = document.getElementById('notification-dot-desktop');
+            if (unreadCount > 0) {
+                if(dot1) dot1.style.display = 'block';
+            } else {
+                if(dot1) dot1.style.display = 'none';
+            }
+        }
+
+        window.toggleNotifications = function() {
+            const dropdown = document.getElementById('notification-dropdown');
+            dropdown.classList.toggle('active');
+
+            if (dropdown.classList.contains('active')) {
+                // Mark all as read when opening
+                let notifs = JSON.parse(localStorage.getItem('hungerBridge_notifications')) || [];
+                notifs = notifs.map(n => ({...n, read: true}));
+                localStorage.setItem('hungerBridge_notifications', JSON.stringify(notifs));
+                renderNotifications(notifs); 
+            }
+        };
+
+        function addNotification(text) {
+            let notifs = JSON.parse(localStorage.getItem('hungerBridge_notifications')) || [];
+            notifs.unshift({
+                id: Date.now(),
+                text: text,
+                time: "Just now",
+                read: false
+            });
+            localStorage.setItem('hungerBridge_notifications', JSON.stringify(notifs));
+            loadNotifications();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboardData();
+            loadNotifications();
+        });
+
+        // ==========================================
+        // ADDED: LISTEN FOR REAL TIME CHANGES (NGO SIDE)
+        // ==========================================
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'hungerBridge_donations' || e.key === 'hungerBridge_currentUser') {
+                loadDashboardData();
+                
+                // If the track view is open, refresh it dynamically
+                if (document.getElementById('view-track').classList.contains('active') && window.currentTrackedDonationId) {
+                    trackDonation(window.currentTrackedDonationId);
+                }
+            }
+            if (e.key === 'hungerBridge_notifications') {
+                loadNotifications();
+            }
+            // Listen for Map Coordinate updates from NGO
+            if (e.key === 'hungerBridge_liveTracking') {
+                if (document.getElementById('view-track').classList.contains('active') && window.currentTrackedDonationId) {
+                    renderLiveMap(window.currentTrackedDonationId);
+                }
+            }
+        });
+
+        // --- 4. Page Form Logic ---
+        function showToast(message, isInfo = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            
+            if(isInfo) {
+                icon.className = 'ph-fill ph-info';
+                icon.style.color = '#fff';
+            } else {
+                icon.className = 'ph-fill ph-check-circle';
+                icon.style.color = 'var(--c-yellow)';
+            }
+
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function saveDraft() {
+            showToast('Draft saved securely.', true);
+        }
+
+        // Handle Image Upload Preview
+        document.getElementById('don-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const imgPreview = document.getElementById('image-preview');
+                    imgPreview.src = event.target.result;
+                    imgPreview.style.display = 'block';
+                    
+                    document.getElementById('upload-placeholder').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Submit Form
+        document.getElementById('donation-form-page').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Extract the core details required for our UI
+            const foodName = document.getElementById('don-name').value;
+            const qtyNum = document.getElementById('don-qty-num').value;
+            const qtyUnit = document.getElementById('don-qty-unit').value;
+            const address = document.getElementById('don-address').value;
+
+            const fullQtyString = `${qtyNum} ${qtyUnit}`;
+
+            // Handle Image converting to base64 to store in localstorage
+            const fileInput = document.getElementById('don-image');
+            const file = fileInput.files[0];
+
+            const processSubmission = (imageBase64) => {
+                const donations = JSON.parse(localStorage.getItem('hungerBridge_donations')) || [];
+
+                const newDonation = {
+                    id: Date.now(),
+                    food: foodName,
+                    qty: fullQtyString,
+                    address: address,
+                    time: "Just now",
+                    status: "Pending",
+                    image: imageBase64
+                };
+
+                donations.unshift(newDonation);
+                localStorage.setItem('hungerBridge_donations', JSON.stringify(donations));
+
+                // Trigger real time notification
+                addNotification(`Your donation "${foodName}" is now listed and pending review!`);
+
+                // Reset form, show success, reload data, and switch back to dashboard
+                document.getElementById('donation-form-page').reset();
+                document.getElementById('image-preview').style.display = 'none';
+                document.getElementById('image-preview').src = '';
+                document.getElementById('upload-placeholder').style.display = 'block';
+                
+                showToast('Donation listed successfully!');
+                loadDashboardData(); 
+                switchView('view-dashboard');
+            };
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    processSubmission(event.target.result); // Pass base64 image string
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // Fallback placeholder image if none selected
+                processSubmission("https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&q=80&w=200");
+            }
+        });
+
+        // --- 5. Profile Logic ---
+        function loadProfileData() {
+            const currentUser = JSON.parse(localStorage.getItem('hungerBridge_currentUser')) || defaultUser;
+            
+            document.getElementById('profile-name').value = currentUser.name || '';
+            document.getElementById('profile-email').value = currentUser.email || 'donor@example.com';
+            document.getElementById('profile-phone').value = currentUser.phone || '';
+            document.getElementById('profile-address').value = currentUser.address || '';
+            
+            const firstName = currentUser.name ? currentUser.name.split(' ')[0] : 'User';
+            document.getElementById('profile-display-name').textContent = currentUser.name || 'User';
+            document.getElementById('profile-large-avatar').textContent = firstName.charAt(0).toUpperCase();
+        }
+
+        document.getElementById('profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const currentUser = JSON.parse(localStorage.getItem('hungerBridge_currentUser')) || defaultUser;
+            const newName = document.getElementById('profile-name').value;
+            const newPhone = document.getElementById('profile-phone').value;
+            const newAddress = document.getElementById('profile-address').value;
+            
+            currentUser.name = newName;
+            currentUser.phone = newPhone;
+            currentUser.address = newAddress;
+            
+            // Save updated user session
+            localStorage.setItem('hungerBridge_currentUser', JSON.stringify(currentUser));
+            
+            // Update master user database if it exists (useful for cross-page auth)
+            let users = JSON.parse(localStorage.getItem('hungerBridge_users')) || [];
+            users = users.map(u => {
+                if(u.email === currentUser.email) {
+                    return {...u, name: newName, phone: newPhone, address: newAddress};
+                }
+                return u;
+            });
+            localStorage.setItem('hungerBridge_users', JSON.stringify(users));
+
+            showToast('Profile updated successfully!');
+            loadDashboardData(); // Update navbar name/avatar
+            loadProfileData();   // Refresh profile display
+        });
+
+    </script>
+</body>
+</html>
